@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking Date Range</title>
+<style>
+:root { color-scheme: light; color: #172e37; background: #eaf3f1; font: 16px system-ui, sans-serif; }
+main { margin: 3rem auto; max-width: 46rem; background: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 1rem 3rem #25494714; }
+h1 { margin: 0 0 1.5rem; font-size: clamp(1.7rem, 3vw, 2.5rem); letter-spacing: -.04em; }
+label { display: block; margin: .75rem 0; }
+input, select, button { font: inherit; margin: .25rem; padding: .5rem; }
+button { border: 0; border-radius: .35rem; background: #155856; color: white; cursor: pointer; }
+button:focus-visible { outline: 3px solid #eb982e; }
+output, pre { display: block; padding: .7rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+@media (max-width: 38rem) { main { margin: .5rem; padding: 1rem; } }
+#days { display: grid; grid-template-columns: repeat(7, 1fr); } #days button { margin: .2rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Booking Date Range</h1>
+<fieldset><legend>March 2026</legend><div id="days"></div></fieldset>
+<form id="manual">
+<label>Start <input id="start" type="date" required></label>
+<label>End <input id="end" type="date" required></label>
+<button id="apply">Apply dates</button>
+</form>
+<p id="selection" aria-live="polite"></p>
+<p id="error" role="alert"></p>
+<button id="export" disabled>Show booking export</button>
+<output id="result"></output>
+</main>
+<script>
+/** Find a control by its stable element ID. */
+const element = id => document.getElementById(id);
+const bookings = [
+    {date: "2026-03-02", room: "Elm"}, {date: "2026-03-03", room: "Oak"},
+    {date: "2026-03-05", room: "Ash"}, {date: "2026-03-06", room: "Elm"}
+];
+let first;
+let accepted;
+/** Accept only a valid range and synchronize both date controls. */
+function commit(a, b) {
+    const [start, end] = [a, b].sort();
+    const length = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+    if (!Number.isFinite(length) || length < 1 || length > 3) {
+        element("error").textContent = "Select at most 3 days.";
+        return;
+    }
+    accepted = {start, end};
+    element("start").value = start;
+    element("end").value = end;
+    element("selection").textContent = start + " through " + end;
+    element("error").textContent = "";
+    element("result").textContent = "";
+    element("export").disabled = false;
+}
+for (let day = 1; day <= 31; day++) {
+    const button = document.createElement("button");
+    button.id = "day-" + day;
+    button.textContent = day;
+    const date = "2026-03-" + String(day).padStart(2, "0");
+    button.onclick = () => {
+        if (first === undefined) {
+            first = date;
+            element("error").textContent = "Choose the other day.";
+        } else {
+            commit(first, date);
+            first = undefined;
+        }
+    };
+    element("days").append(button);
+}
+element("manual").onsubmit = event => {
+    event.preventDefault();
+    first = undefined;
+    commit(element("start").value, element("end").value);
+};
+element("export").onclick = () => {
+    const {start, end} = accepted;
+    element("result").textContent = JSON.stringify(bookings.filter(row => row.date >= start && row.date <= end));
+};
+</script>
+</body>
+</html>
